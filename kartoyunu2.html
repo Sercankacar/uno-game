@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>UNO</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap');
+:root{
+  --red:#e63946;--green:#2dc653;--blue:#4895ef;--yellow:#ffd60a;--darker:#0a0a14;
+  /* card size based on viewport min – keeps them readable on phone */
+  --cw:clamp(46px,11vmin,72px);
+  --ch:clamp(69px,16.5vmin,108px);
+  --cr:clamp(7px,1.6vmin,11px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;touch-action:manipulation;}
+body{font-family:'Nunito',sans-serif;background:var(--darker);color:#fff;user-select:none;}
+.screen{display:none;width:100%;height:100%;}
+.screen.active{display:flex;}
+
+/* ══ INTRO ══ */
+#intro{flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 0%,#2d1b69 0%,#0a0a14 70%);
+  position:relative;overflow:hidden;padding:4vmin;gap:clamp(12px,3vmin,28px);}
+#intro::before{content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.025'%3E%3Ccircle cx='30' cy='30' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  animation:bgMove 20s linear infinite;}
+@keyframes bgMove{to{background-position:60px 60px;}}
+.logo-wrap{animation:float 3s ease-in-out infinite;flex-shrink:0;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.logo{font-family:'Fredoka One',cursive;font-size:clamp(54px,18vmin,110px);line-height:1;
+  background:linear-gradient(135deg,#ffd60a 0%,#ff6b35 50%,#e63946 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 3vmin rgba(255,107,53,0.5));}
+.logo-sub{text-align:center;font-size:clamp(9px,2.5vmin,12px);letter-spacing:.5em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-top:-1vmin;}
+.intro-card{background:rgba(255,255,255,0.05);backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,0.1);border-radius:clamp(14px,4vmin,24px);
+  padding:clamp(16px,4vmin,36px) clamp(16px,5vmin,46px);
+  width:min(420px,92vw);position:relative;z-index:1;}
+.intro-card h2{font-family:'Fredoka One',cursive;font-size:clamp(15px,4vmin,20px);margin-bottom:clamp(12px,3vmin,24px);color:rgba(255,255,255,0.9);text-align:center;}
+.field-label{font-size:clamp(9px,2.5vmin,11px);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,0.45);margin-bottom:clamp(4px,1.5vmin,7px);}
+.intro-input{width:100%;padding:clamp(9px,2.5vmin,13px) clamp(10px,3vmin,16px);background:rgba(255,255,255,0.07);
+  border:2px solid rgba(255,255,255,0.1);border-radius:clamp(8px,2.5vmin,11px);color:#fff;
+  font-family:'Nunito',sans-serif;font-size:clamp(13px,3.5vmin,15px);font-weight:700;
+  outline:none;transition:.2s;margin-bottom:clamp(12px,3vmin,20px);}
+.intro-input:focus{border-color:rgba(255,214,10,0.6);background:rgba(255,255,255,0.1);}
+.player-count-wrap{display:flex;gap:clamp(4px,1.5vmin,7px);flex-wrap:wrap;margin-bottom:clamp(14px,3.5vmin,24px);}
+.cnt-btn{flex:1;min-width:clamp(26px,7vmin,40px);padding:clamp(6px,2vmin,9px) 2px;
+  background:rgba(255,255,255,0.07);border:2px solid rgba(255,255,255,0.1);border-radius:clamp(6px,2vmin,9px);
+  color:rgba(255,255,255,0.7);font-family:'Fredoka One',cursive;font-size:clamp(13px,3.5vmin,17px);
+  cursor:pointer;transition:.2s;text-align:center;}
+.cnt-btn:hover,.cnt-btn:active{background:rgba(255,255,255,0.14);}
+.cnt-btn.selected{background:linear-gradient(135deg,#ffd60a,#ff6b35);border-color:transparent;color:#1a1a2e;transform:scale(1.06);box-shadow:0 3px 14px rgba(255,107,53,0.4);}
+.start-btn{width:100%;padding:clamp(11px,3vmin,15px);background:linear-gradient(135deg,#ffd60a 0%,#ff6b35 100%);
+  border:none;border-radius:clamp(10px,3vmin,13px);color:#1a1a2e;font-family:'Fredoka One',cursive;
+  font-size:clamp(16px,4.5vmin,21px);cursor:pointer;transition:.2s;box-shadow:0 5px 24px rgba(255,107,53,0.4);}
+.start-btn:hover,.start-btn:active{transform:translateY(-1px);}
+
+/* ══ DEAL ══ */
+#deal{align-items:center;justify-content:center;flex-direction:column;
+  background:radial-gradient(ellipse at 50% 50%,#1a2a1a 0%,#0a0a14 70%);
+  gap:0;padding:0;}
+/* Texts sit on top, animation zone below */
+.deal-texts{
+  display:flex;flex-direction:column;align-items:center;gap:2vmin;
+  z-index:5;position:relative;padding:6vmin 4vmin 4vmin;
+}
+.deal-title{font-family:'Fredoka One',cursive;font-size:clamp(20px,6vmin,32px);color:var(--yellow);opacity:0;animation:fadeUp .5s .2s forwards;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.deal-status{font-size:clamp(13px,3.5vmin,16px);font-weight:700;color:rgba(255,255,255,0.55);opacity:0;animation:fadeUp .5s .4s forwards;}
+/* The animation zone is below the text and is where cards fly */
+#dealAnimZone{
+  position:relative;flex:1;width:100%;z-index:1;
+  /* cards fly inside this region, clipped */
+  overflow:hidden;
+}
+
+/* ══ GAME ══ */
+#game{position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 42%,#0b1f10 0%,#0a0a14 75%);}
+
+/* Exit button */
+#exitBtn{
+  position:absolute;top:clamp(8px,2vmin,14px);left:clamp(8px,2vmin,14px);z-index:50;
+  display:flex;align-items:center;gap:5px;
+  background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);
+  border-radius:20px;padding:clamp(5px,1.5vmin,7px) clamp(10px,2.5vmin,14px);
+  font-family:'Nunito',sans-serif;font-size:clamp(11px,2.8vmin,13px);font-weight:700;
+  color:rgba(255,255,255,0.65);cursor:pointer;transition:.2s;backdrop-filter:blur(8px);}
+#exitBtn:hover,#exitBtn:active{background:rgba(230,57,70,0.2);border-color:rgba(230,57,70,0.4);color:#fff;}
+
+/* Table circle — sized to always fit in screen leaving room for player hand */
+#tableCircle{
+  position:absolute;left:50%;
+  /* pushed up: center at 41% of screen height */
+  top:41%;
+  transform:translate(-50%,-50%);
+  /* max size: smaller of (63vw, 52vh) so it never bleeds off edges or behind hand */
+  width:min(63vw,52vh);
+  height:min(63vw,52vh);
+  border-radius:50%;
+  background:radial-gradient(ellipse at 50% 44%,#1a4a28 0%,#0d2e18 60%,#091a0f 100%);
+  border:clamp(2px,0.4vmin,3px) solid rgba(255,255,255,0.06);
+  box-shadow:0 0 10vmin rgba(0,0,0,0.6),inset 0 0 8vmin rgba(0,0,0,0.4);
+  z-index:1;
+}
+#tableCircle::before{content:'';position:absolute;inset:clamp(8px,2vmin,16px);border-radius:50%;border:1px solid rgba(255,255,255,0.04);}
+
+/* Seats */
+#seatsContainer{position:absolute;inset:0;z-index:10;pointer-events:none;}
+.seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:clamp(2px,0.8vmin,4px);z-index:10;transition:transform .3s;}
+.seat-info{display:flex;align-items:center;gap:clamp(3px,1vmin,6px);
+  background:rgba(10,10,20,0.88);border:1.5px solid rgba(255,255,255,0.1);
+  border-radius:clamp(12px,3vmin,20px);
+  padding:clamp(4px,1.2vmin,6px) clamp(8px,2.2vmin,13px) clamp(4px,1.2vmin,6px) clamp(5px,1.4vmin,8px);
+  font-size:clamp(11px,2.8vmin,14px);font-weight:700;white-space:nowrap;
+  transition:all .3s;backdrop-filter:blur(10px);}
+.seat.active-seat .seat-info{background:rgba(255,214,10,0.16);border-color:rgba(255,214,10,0.55);box-shadow:0 0 2vmin rgba(255,214,10,0.25);}
+.seat-avatar{width:clamp(22px,5.5vmin,30px);height:clamp(22px,5.5vmin,30px);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:clamp(12px,3vmin,16px);flex-shrink:0;}
+.uno-ind{background:var(--red);color:#fff;font-family:'Fredoka One',cursive;font-size:clamp(9px,2.2vmin,11px);padding:1px clamp(5px,1.5vmin,8px);border-radius:7px;animation:unoPulse .7s ease-in-out infinite;}
+@keyframes unoPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.seat-count{font-size:clamp(9px,2.2vmin,11px);font-weight:800;color:rgba(255,255,255,0.45);}
+.seat-stack{position:relative;height:clamp(20px,5vmin,30px);}
+.ms-card{position:absolute;top:0;width:clamp(10px,2.5vmin,15px);height:clamp(15px,3.8vmin,23px);border-radius:2px;border:1px solid rgba(255,255,255,0.18);background:linear-gradient(135deg,#2d1b69,#1a1050);box-shadow:1px 1px 3px rgba(0,0,0,0.5);}
+
+/* Table center */
+#tableCenter{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;gap:clamp(10px,3.5vmin,30px);z-index:5;}
+.pile-wrap{display:flex;flex-direction:column;align-items:center;gap:clamp(3px,1.2vmin,6px);}
+.pile-label{font-size:clamp(8px,2vmin,10px);font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,0.28);}
+
+/* ══ CARDS ══ */
+.card{width:var(--cw);height:var(--ch);border-radius:var(--cr);position:relative;flex-shrink:0;}
+.card-inner{width:100%;height:100%;border-radius:var(--cr);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.card[data-color="red"] .card-inner{background:linear-gradient(145deg,#ff7070,#e63946);}
+.card[data-color="green"] .card-inner{background:linear-gradient(145deg,#5aee7e,#2dc653);}
+.card[data-color="blue"] .card-inner{background:linear-gradient(145deg,#78bbff,#4895ef);}
+.card[data-color="yellow"] .card-inner{background:linear-gradient(145deg,#ffe870,#ffd60a);}
+.card[data-color="wild"] .card-inner{background:linear-gradient(145deg,#1e1e38,#2d1b69);border:2px solid rgba(255,255,255,0.12);}
+.card[data-color="back"] .card-inner{background:linear-gradient(145deg,#2d1b69,#1a1050);border:2px solid rgba(255,255,255,0.08);}
+.card-oval{position:absolute;width:76%;height:88%;border-radius:50%;border:clamp(1.5px,0.4vmin,3px) solid rgba(255,255,255,0.28);transform:rotate(-30deg);}
+.card-value{font-family:'Fredoka One',cursive;font-size:clamp(14px,4vmin,28px);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,0.3);position:relative;z-index:1;line-height:1;}
+.card-corner{position:absolute;font-family:'Fredoka One',cursive;font-size:clamp(8px,2vmin,12px);color:rgba(255,255,255,0.92);line-height:1;}
+.card-corner.tl{top:clamp(2px,0.8vmin,4px);left:clamp(3px,0.9vmin,5px);}
+.card-corner.br{bottom:clamp(2px,0.8vmin,4px);right:clamp(3px,0.9vmin,5px);transform:rotate(180deg);}
+.wild-pie{width:clamp(28px,6.5vmin,46px);height:clamp(28px,6.5vmin,46px);border-radius:50%;overflow:hidden;position:relative;z-index:1;}
+.wild-pie-q{position:absolute;width:50%;height:50%;}
+.wild-pie-q:nth-child(1){top:0;left:0;background:var(--red);}
+.wild-pie-q:nth-child(2){top:0;right:0;background:var(--blue);}
+.wild-pie-q:nth-child(3){bottom:0;left:0;background:var(--green);}
+.wild-pie-q:nth-child(4){bottom:0;right:0;background:var(--yellow);}
+
+/* Deck */
+.deck-pile{position:relative;width:var(--cw);height:var(--ch);cursor:pointer;}
+.deck-pile .card{position:absolute;top:0;left:0;}
+.deck-pile .card:nth-child(1){transform:translateX(-1.5px) translateY(-1px) rotate(-2.5deg);}
+.deck-pile .card:nth-child(2){transform:translateX(1px) rotate(1.5deg);}
+.deck-pile .card:nth-child(3){transition:transform .2s,box-shadow .2s;}
+.deck-pile:hover .card:nth-child(3),.deck-pile:active .card:nth-child(3){transform:scale(1.06);box-shadow:0 4px 20px rgba(0,0,0,0.5);}
+#pendingBadge{display:none;position:absolute;top:-1.4vmin;right:-1.4vmin;background:var(--red);color:#fff;
+  font-family:'Fredoka One',cursive;font-size:clamp(11px,2.8vmin,14px);
+  width:clamp(20px,5vmin,28px);height:clamp(20px,5vmin,28px);
+  border-radius:50%;align-items:center;justify-content:center;border:2px solid #fff;z-index:20;animation:unoPulse .6s ease-in-out infinite;}
+#pendingBadge.show{display:flex;}
+.discard-pile{width:var(--cw);height:var(--ch);position:relative;}
+.discard-pile .card{position:absolute;top:0;left:0;}
+
+/* Color + direction */
+.color-indicator{display:flex;flex-direction:column;align-items:center;gap:clamp(3px,1.2vmin,6px);}
+.color-dot{width:clamp(20px,5vmin,34px);height:clamp(20px,5vmin,34px);border-radius:50%;border:clamp(2px,0.4vmin,3px) solid rgba(255,255,255,0.25);transition:background .4s,box-shadow .4s;}
+.color-dot.red{background:var(--red);box-shadow:0 0 1.5vmin var(--red);}
+.color-dot.green{background:var(--green);box-shadow:0 0 1.5vmin var(--green);}
+.color-dot.blue{background:var(--blue);box-shadow:0 0 1.5vmin var(--blue);}
+.color-dot.yellow{background:var(--yellow);box-shadow:0 0 1.5vmin var(--yellow);}
+.color-dot-label{font-size:clamp(7px,1.8vmin,9px);font-weight:700;letter-spacing:.08em;color:rgba(255,255,255,0.32);text-transform:uppercase;}
+.dir-arrow{font-size:clamp(14px,3.5vmin,22px);color:rgba(255,255,255,0.28);transition:transform .5s;}
+.dir-arrow.cw{transform:rotate(0deg);}
+.dir-arrow.ccw{transform:rotate(180deg) scaleX(-1);}
+
+/* ══ PLAYER AREA ══ */
+#playerArea{
+  position:absolute;bottom:0;left:0;right:0;
+  display:flex;flex-direction:column;align-items:center;gap:clamp(3px,1.2vmin,5px);
+  padding:clamp(5px,1.5vmin,8px) clamp(8px,2vmin,16px) clamp(8px,2vmin,14px);
+  z-index:10;
+  background:linear-gradient(to top,rgba(10,10,20,0.96) 0%,transparent 100%);
+}
+.pinfo-bar{display:flex;align-items:center;gap:clamp(5px,1.8vmin,9px);
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.09);
+  border-radius:clamp(14px,4vmin,22px);
+  padding:clamp(4px,1.2vmin,6px) clamp(10px,2.5vmin,16px) clamp(4px,1.2vmin,6px) clamp(5px,1.5vmin,7px);}
+.p-avatar{width:clamp(22px,5.5vmin,30px);height:clamp(22px,5.5vmin,30px);border-radius:50%;
+  background:linear-gradient(135deg,#ffd60a,#ff6b35);
+  display:flex;align-items:center;justify-content:center;font-size:clamp(11px,2.8vmin,14px);color:#1a1a2e;}
+.p-name{font-weight:800;font-size:clamp(11px,3vmin,15px);}
+.p-cnt{font-size:clamp(10px,2.5vmin,12px);color:rgba(255,255,255,0.45);font-weight:700;}
+.p-uno{display:none;background:var(--red);color:#fff;font-family:'Fredoka One',cursive;font-size:clamp(9px,2.2vmin,11px);padding:1px clamp(6px,1.8vmin,9px);border-radius:8px;animation:unoPulse .7s ease-in-out infinite;}
+.p-uno.show{display:inline-block;}
+
+/* HAND */
+#playerHand{display:flex;align-items:flex-end;justify-content:center;
+  padding:0 clamp(6px,2vmin,10px);position:relative;
+  min-height:calc(var(--ch) + clamp(14px,4vmin,28px));
+  max-width:100vw;overflow-x:auto;overflow-y:visible;padding-bottom:clamp(3px,1vmin,6px);}
+#playerHand::-webkit-scrollbar{height:2px;}
+#playerHand::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:2px;}
+.hand-card{position:relative;box-shadow:1px 3px 10px rgba(0,0,0,0.5);
+  border-radius:var(--cr);transition:transform .18s,box-shadow .18s;
+  margin-left:clamp(-22px,-5.5vmin,-14px);flex-shrink:0;}
+.hand-card:first-child{margin-left:0;}
+.hand-card.playable{cursor:pointer;}
+.hand-card.playable:hover,.hand-card.playable:active{transform:translateY(-4vmin) scale(1.1) !important;z-index:50 !important;box-shadow:0 2vmin 5vmin rgba(0,0,0,0.6) !important;}
+.hand-card.not-playable{filter:brightness(0.48) saturate(0.4);cursor:not-allowed;}
+
+/* Action area */
+#actionArea{position:absolute;right:clamp(8px,2.5vmin,14px);bottom:clamp(10px,2.5vmin,18px);display:flex;gap:clamp(5px,1.5vmin,8px);align-items:center;z-index:20;}
+.uno-btn{padding:clamp(6px,1.8vmin,9px) clamp(14px,3.5vmin,22px);background:linear-gradient(135deg,var(--red),#ff4757);border:none;
+  border-radius:clamp(14px,4vmin,22px);color:#fff;font-family:'Fredoka One',cursive;
+  font-size:clamp(14px,3.8vmin,19px);cursor:pointer;transition:all .2s;
+  box-shadow:0 3px 14px rgba(230,57,70,0.55);display:none;}
+.uno-btn.visible{display:block;}
+.uno-btn:hover,.uno-btn:active{transform:scale(1.06);}
+.uno-btn.called{background:linear-gradient(135deg,#2dc653,#20a844);box-shadow:0 3px 14px rgba(45,198,83,0.55);}
+
+/* ══ TURN BANNER ══ */
+#turnBanner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);
+  background:rgba(255,214,10,0.96);color:#1a1a2e;font-family:'Fredoka One',cursive;
+  font-size:clamp(13px,4vmin,18px);padding:clamp(6px,1.8vmin,9px) clamp(16px,4vmin,26px);
+  border-radius:clamp(16px,4.5vmin,28px);z-index:200;white-space:nowrap;pointer-events:none;
+  box-shadow:0 3px 20px rgba(255,214,10,0.4);transition:transform .3s cubic-bezier(0.34,1.56,0.64,1);}
+#turnBanner.show{transform:translate(-50%,-50%) scale(1);}
+
+/* ══ COLOR PICKER ══ */
+#colorPicker{position:fixed;inset:0;background:rgba(0,0,0,0.72);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:300;}
+#colorPicker.show{display:flex;}
+.cp-box{background:rgba(18,18,36,0.97);border:1px solid rgba(255,255,255,0.1);border-radius:clamp(14px,4vmin,22px);padding:clamp(18px,4.5vmin,28px);text-align:center;animation:popIn .3s cubic-bezier(0.34,1.56,0.64,1);}
+@keyframes popIn{from{transform:scale(0.5);opacity:0}to{transform:scale(1);opacity:1}}
+.cp-box h3{font-family:'Fredoka One',cursive;font-size:clamp(16px,4vmin,20px);margin-bottom:clamp(12px,3.5vmin,18px);color:rgba(255,255,255,0.9);}
+.color-choices{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,2vmin,10px);}
+.color-choice{width:clamp(72px,18vmin,88px);height:clamp(72px,18vmin,88px);border-radius:clamp(12px,3vmin,16px);border:none;cursor:pointer;
+  font-family:'Fredoka One',cursive;font-size:clamp(12px,3vmin,14px);color:rgba(255,255,255,0.9);transition:.2s;
+  box-shadow:0 4px 14px rgba(0,0,0,0.3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-shadow:0 1px 4px rgba(0,0,0,0.3);}
+.color-choice:hover,.color-choice:active{transform:scale(1.1);}
+.color-choice.red{background:linear-gradient(135deg,#ff7070,var(--red));}
+.color-choice.green{background:linear-gradient(135deg,#5aee7e,var(--green));}
+.color-choice.blue{background:linear-gradient(135deg,#78bbff,var(--blue));}
+.color-choice.yellow{background:linear-gradient(135deg,#ffe870,var(--yellow));color:#1a1a2e;text-shadow:none;}
+
+/* ══ EXIT CONFIRM ══ */
+#exitConfirm{position:fixed;inset:0;background:rgba(0,0,0,0.78);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;z-index:500;padding:4vmin;}
+#exitConfirm.show{display:flex;}
+.exit-box{background:rgba(18,18,36,0.97);border:1px solid rgba(255,255,255,0.12);border-radius:clamp(16px,4vmin,24px);padding:clamp(24px,5vmin,36px) clamp(20px,6vmin,44px);text-align:center;animation:popIn .3s cubic-bezier(0.34,1.56,0.64,1);width:min(320px,88vw);}
+.exit-box h3{font-family:'Fredoka One',cursive;font-size:clamp(17px,4.5vmin,22px);margin-bottom:clamp(8px,2vmin,10px);color:#fff;}
+.exit-box p{font-size:clamp(12px,3vmin,14px);color:rgba(255,255,255,0.55);margin-bottom:clamp(20px,4.5vmin,28px);line-height:1.5;}
+.exit-btns{display:flex;gap:clamp(8px,2.5vmin,12px);justify-content:center;}
+.exit-yes{padding:clamp(9px,2.5vmin,11px) clamp(22px,5vmin,32px);background:linear-gradient(135deg,var(--red),#ff4757);border:none;border-radius:clamp(10px,3vmin,14px);color:#fff;font-family:'Fredoka One',cursive;font-size:clamp(14px,3.8vmin,17px);cursor:pointer;transition:.2s;box-shadow:0 4px 16px rgba(230,57,70,0.4);}
+.exit-yes:hover,.exit-yes:active{transform:scale(1.05);}
+.exit-no{padding:clamp(9px,2.5vmin,11px) clamp(22px,5vmin,32px);background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.15);border-radius:clamp(10px,3vmin,14px);color:rgba(255,255,255,0.8);font-family:'Fredoka One',cursive;font-size:clamp(14px,3.8vmin,17px);cursor:pointer;transition:.2s;}
+.exit-no:hover,.exit-no:active{background:rgba(255,255,255,0.14);}
+
+/* ══ TOAST ══ */
+#toastWrap{position:fixed;top:clamp(8px,2.5vmin,14px);left:50%;transform:translateX(-50%);z-index:400;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;}
+.toast{background:rgba(18,18,36,0.93);border:1px solid rgba(255,255,255,0.14);border-radius:clamp(12px,3.5vmin,18px);padding:clamp(7px,2vmin,9px) clamp(13px,3.5vmin,18px);font-size:clamp(11px,2.8vmin,13px);font-weight:700;color:#fff;backdrop-filter:blur(10px);animation:toastIn .25s forwards,toastOut .25s 2.6s forwards;white-space:nowrap;}
+@keyframes toastIn{from{opacity:0;transform:translateY(-5px) scale(0.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-5px) scale(0.9)}}
+
+/* ══ WIN ══ */
+#winOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;z-index:600;padding:4vmin;}
+#winOverlay.show{display:flex;}
+.win-box{text-align:center;animation:popIn .5s cubic-bezier(0.34,1.56,0.64,1);}
+.win-emoji{font-size:clamp(48px,14vmin,72px);display:block;margin-bottom:clamp(8px,2.5vmin,14px);animation:float 2s ease-in-out infinite;}
+.win-title{font-family:'Fredoka One',cursive;font-size:clamp(32px,10vmin,48px);background:linear-gradient(135deg,#ffd60a,#ff6b35);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:clamp(4px,1.5vmin,6px);}
+.win-sub{font-size:clamp(13px,3.5vmin,18px);color:rgba(255,255,255,0.65);margin-bottom:clamp(18px,5vmin,28px);}
+.play-again-btn{padding:clamp(10px,2.8vmin,13px) clamp(24px,6vmin,38px);background:linear-gradient(135deg,#ffd60a,#ff6b35);border:none;border-radius:clamp(18px,5vmin,28px);color:#1a1a2e;font-family:'Fredoka One',cursive;font-size:clamp(15px,4.5vmin,20px);cursor:pointer;transition:.2s;box-shadow:0 4px 22px rgba(255,107,53,0.5);}
+.play-again-btn:hover,.play-again-btn:active{transform:scale(1.05);}
+
+/* Flying cards */
+.flying-card{position:fixed;pointer-events:none;z-index:999;border-radius:var(--cr);}
+/* Confetti */
+.confetti-piece{position:fixed;pointer-events:none;z-index:500;animation:confettiFall linear forwards;}
+@keyframes confettiFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1;}100%{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro" class="screen active">
+  <div class="logo-wrap"><div class="logo">UNO</div><div class="logo-sub">Kart Oyunu</div></div>
+  <div class="intro-card">
+    <h2>🎮 Oyuna Başla</h2>
+    <div class="field-label">Oyun İçi Adın</div>
+    <input id="playerNameInput" class="intro-input" type="text" placeholder="Adını gir..." maxlength="12" autocomplete="off">
+    <div class="field-label">Kaç Kişi Oynayacak?</div>
+    <div class="player-count-wrap" id="countBtns"></div>
+    <button class="start-btn" onclick="startGame()">BAŞLA 🃏</button>
+  </div>
+</div>
+
+<!-- DEAL: texts on top, animation zone below -->
+<div id="deal" class="screen">
+  <div class="deal-texts">
+    <div class="deal-title">🃏 Kartlar Dağıtılıyor...</div>
+    <div id="dealStatus" class="deal-status">Deste karıştırılıyor...</div>
+  </div>
+  <div id="dealAnimZone"></div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <button id="exitBtn" onclick="showExitConfirm()">← Çıkış</button>
+  <div id="tableCircle"></div>
+  <div id="seatsContainer"></div>
+  <div id="tableCenter">
+    <div class="pile-wrap">
+      <div class="pile-label">Çek</div>
+      <div class="deck-pile" id="deckPile" onclick="drawFromDeck()">
+        <div class="card" data-color="back"><div class="card-inner"><div class="card-oval"></div></div></div>
+        <div class="card" data-color="back"><div class="card-inner"><div class="card-oval"></div></div></div>
+        <div class="card" data-color="back"><div class="card-inner"><div class="card-oval"></div><div class="card-value" style="font-size:clamp(9px,2.2vmin,13px);color:rgba(255,255,255,0.25)">UNO</div></div></div>
+        <div id="pendingBadge"></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.8vmin,8px);">
+      <div class="color-indicator">
+        <div class="color-dot" id="colorDot"></div>
+        <div class="color-dot-label">Renk</div>
+      </div>
+      <div class="dir-arrow cw" id="dirArrow">↻</div>
+    </div>
+    <div class="pile-wrap">
+      <div class="pile-label">Oynanan</div>
+      <div class="discard-pile" id="discardPile"></div>
+    </div>
+  </div>
+  <div id="playerArea">
+    <div class="pinfo-bar">
+      <div class="p-avatar">🎮</div>
+      <div class="p-name" id="pNameTxt">—</div>
+      <div class="p-cnt"  id="pCntTxt">0 kart</div>
+      <div class="p-uno"  id="pUnoInd">UNO</div>
+    </div>
+    <div id="playerHand"></div>
+  </div>
+  <div id="actionArea">
+    <button class="uno-btn" id="unoBtn" onclick="callUno()">UNO!</button>
+  </div>
+</div>
+
+<!-- COLOR PICKER -->
+<div id="colorPicker">
+  <div class="cp-box">
+    <h3>🎨 Renk Seç</h3>
+    <div class="color-choices">
+      <button class="color-choice red"    onclick="pickColor('red')"><span style="font-size:clamp(18px,5vmin,26px)">🔴</span>Kırmızı</button>
+      <button class="color-choice blue"   onclick="pickColor('blue')"><span style="font-size:clamp(18px,5vmin,26px)">🔵</span>Mavi</button>
+      <button class="color-choice green"  onclick="pickColor('green')"><span style="font-size:clamp(18px,5vmin,26px)">🟢</span>Yeşil</button>
+      <button class="color-choice yellow" onclick="pickColor('yellow')"><span style="font-size:clamp(18px,5vmin,26px)">🟡</span>Sarı</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXIT CONFIRM -->
+<div id="exitConfirm">
+  <div class="exit-box">
+    <h3>🚪 Oyundan Çıkış</h3>
+    <p>Çıkmak istediğine emin misin?<br>Oyun ilerlemeniz silinecek.</p>
+    <div class="exit-btns">
+      <button class="exit-yes" onclick="confirmExit()">Evet, Çık</button>
+      <button class="exit-no"  onclick="cancelExit()">Hayır</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastWrap"></div>
+<div id="turnBanner"></div>
+<div id="winOverlay">
+  <div class="win-box">
+    <span class="win-emoji">🏆</span>
+    <div class="win-title" id="winTitle">Kazandın!</div>
+    <div class="win-sub"   id="winSub">Tebrikler!</div>
+    <button class="play-again-btn" onclick="location.reload()">Tekrar Oyna</button>
+  </div>
+</div>
+
+<script>
+/* ── DATA ── */
+const BOT_NAMES=['Ayşe','Mehmet','Zeynep','Ali','Fatma','Burak','Ceren','Emre','Selin','Kerem','Derya','Murat','Elif','Hakan'];
+const COLORS=['red','green','blue','yellow'];
+const COLOR_TR={red:'Kırmızı',green:'Yeşil',blue:'Mavi',yellow:'Sarı'};
+const AVATARS=['🐱','🐶','🦊','🐸','🐼','🐯','🦁','🐨','🦄','🐺'];
+const AVT_BG=['#e63946','#4895ef','#2dc653','#ff6b35','#8338ec','#06d6a0','#ef233c','#4cc9f0','#fb5607'];
+let G={};
+
+/* ── HELPERS ── */
+function vmin(n){return n*Math.min(window.innerWidth,window.innerHeight)/100;}
+function cardW(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw'))||vmin(11);}
+function cardH(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ch'))||vmin(16.5);}
+// Read actual computed card size at runtime
+function getCardSize(){
+  const tmp=document.createElement('div');tmp.className='card';tmp.style.cssText='position:fixed;visibility:hidden;top:0;left:0;';
+  document.body.appendChild(tmp);
+  const w=tmp.offsetWidth,h=tmp.offsetHeight;
+  document.body.removeChild(tmp);
+  return{w:w||vmin(11),h:h||vmin(16.5)};
+}
+
+/* ── DECK ── */
+function createDeck(){
+  const d=[];let id=0;
+  COLORS.forEach(c=>{
+    d.push({id:id++,color:c,value:'0',type:'number'});
+    for(let n=1;n<=9;n++){d.push({id:id++,color:c,value:''+n,type:'number'});d.push({id:id++,color:c,value:''+n,type:'number'});}
+    ['skip','reverse','+2'].forEach(s=>{d.push({id:id++,color:c,value:s,type:'special'});d.push({id:id++,color:c,value:s,type:'special'});});
+  });
+  for(let i=0;i<4;i++){d.push({id:id++,color:'wild',value:'wild',type:'wild'});d.push({id:id++,color:'wild',value:'wild+4',type:'wild'});}
+  return d;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ── INTRO ── */
+(function(){
+  const w=document.getElementById('countBtns');
+  for(let i=2;i<=10;i++){
+    const b=document.createElement('button');b.className='cnt-btn';b.textContent=i;
+    b.onclick=()=>{document.querySelectorAll('.cnt-btn').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');G.numPlayers=i;};
+    w.appendChild(b);
+  }
+  w.children[2].click();
+})();
+function startGame(){
+  G.playerName=document.getElementById('playerNameInput').value.trim()||'Oyuncu';
+  if(!G.numPlayers)G.numPlayers=4;
+  showScreen('deal');runDealAnimation();
+}
+
+/* ── EXIT ── */
+function showExitConfirm(){document.getElementById('exitConfirm').classList.add('show');}
+function cancelExit(){document.getElementById('exitConfirm').classList.remove('show');}
+function confirmExit(){location.reload();}
+
+/* ── DEAL ANIMATION ──
+   Texts are at top of #deal screen.
+   Cards fly inside #dealAnimZone (bottom portion), never overlapping text.
+*/
+function runDealAnimation(){
+  const zone=document.getElementById('dealAnimZone');
+  const st=document.getElementById('dealStatus');
+  const msgs=['Deste karıştırılıyor...','Kartlar dağıtılıyor...','Neredeyse hazır...'];
+  let mi=0;
+  const mi2=setInterval(()=>{st.textContent=msgs[mi++%msgs.length];},500);
+
+  // Wait one frame so zone has dimensions
+  requestAnimationFrame(()=>{
+    const zr=zone.getBoundingClientRect();
+    const cx=zr.left+zr.width/2;
+    const cy=zr.top+zr.height/2;
+    const cs=getCardSize();
+    const R=Math.min(zr.width,zr.height)*0.35;
+
+    let c=0;const tot=G.numPlayers*7;
+    const iv=setInterval(()=>{
+      if(c>=tot){clearInterval(iv);clearInterval(mi2);setTimeout(initGame,500);return;}
+      const f=document.createElement('div');
+      f.className='flying-card card';f.setAttribute('data-color','back');
+      f.innerHTML='<div class="card-inner"><div class="card-oval"></div></div>';
+      f.style.cssText=`width:${cs.w}px;height:${cs.h}px;left:${cx-cs.w/2}px;top:${cy-cs.h/2}px;`;
+      document.body.appendChild(f);
+      const angle=((c%G.numPlayers)/G.numPlayers*360-90)*(Math.PI/180);
+      const tx=cx+Math.cos(angle)*R-cs.w/2;
+      const ty=cy+Math.sin(angle)*R-cs.h/2;
+      requestAnimationFrame(()=>{f.style.transition='all .3s ease';f.style.left=tx+'px';f.style.top=ty+'px';f.style.opacity='0.7';});
+      setTimeout(()=>f.remove(),370);c++;
+    },55);
+  });
+}
+
+/* ── INIT GAME ── */
+function initGame(){
+  const deck=shuffle(createDeck());
+  G.players=[];
+  const bn=shuffle([...BOT_NAMES]),ba=shuffle([...AVATARS]);
+  G.players.push({name:G.playerName,hand:[],isHuman:true,unoCalled:false,avatar:'🎮'});
+  for(let i=1;i<G.numPlayers;i++)G.players.push({name:bn[i-1],hand:[],isHuman:false,unoCalled:false,avatar:ba[i]});
+  let di=0;
+  for(let c=0;c<7;c++)for(let p=0;p<G.numPlayers;p++)G.players[p].hand.push(deck[di++]);
+  G.deck=deck.slice(di);G.discard=[];
+  let first;do{first=G.deck.shift();}while(first.type==='wild');
+  G.discard.push(first);G.currentColor=first.color;G.currentValue=first.value;
+  G.currentTurn=0;G.direction=1;G.pendingDraw=0;G.skipNext=false;
+  G.hasDrawnThisTurn=false;G.unoPenaltyPending=false;
+  showScreen('game');
+  // slight delay so table has rendered and getBoundingClientRect is valid
+  setTimeout(()=>{layoutSeats();renderGame();setTimeout(takeTurn,700);},60);
+}
+
+/* ── SEAT LAYOUT ──
+   Pizza-slice seating:
+   - Player 0 always at the BOTTOM (270° = angle 90° in screen coords where y points down)
+   - Each opponent i is placed by stepping clockwise (decreasing angle in math coords)
+     so that i=1 is immediately counter-clockwise of player, going around the top.
+
+   Seat anchor distance = table radius * 1.2 (just outside the table circle).
+   We clamp anchors to stay within the viewport with a safe margin.
+*/
+function getTableInfo(){
+  const tc=document.getElementById('tableCircle');
+  const r=tc.getBoundingClientRect();
+  return{cx:r.left+r.width/2, cy:r.top+r.height/2, R:r.width/2};
+}
+
+function layoutSeats(){
+  const cont=document.getElementById('seatsContainer');
+  cont.innerHTML='';
+  const n=G.numPlayers;
+  for(let i=1;i<n;i++){
+    const seat=document.createElement('div');
+    seat.className='seat';seat.id='seat-'+i;
+    seat.style.cssText='position:absolute;pointer-events:auto;';
+    cont.appendChild(seat);
+  }
+  positionSeats();
+}
+
+function positionSeats(){
+  const n=G.numPlayers;
+  const {cx,cy,R}=getTableInfo();
+  const W=window.innerWidth, H=window.innerHeight;
+
+  // Distance from table center to seat center
+  const dist=R+clamp(vmin(10),20,60);
+
+  // Player 0 sits at angle = 90° (pointing down in screen coords)
+  // Opponents: step = 360/n degrees, going clockwise visually
+  // Clockwise on screen = angle decreasing (because y points down, right-hand rule reversed)
+  // So opponent i is at angle: 90° - i*(360/n)  (degrees, screen math)
+  const stepDeg=360/n;
+
+  for(let i=1;i<n;i++){
+    const seat=document.getElementById('seat-'+i);if(!seat)continue;
+    const deg=90 - i*stepDeg;
+    const rad=deg*Math.PI/180;
+    let sx=cx+Math.cos(rad)*dist;
+    let sy=cy+Math.sin(rad)*dist;
+
+    // Clamp so seat stays fully inside viewport (estimate seat size)
+    const seatW=clamp(vmin(28),80,180), seatH=clamp(vmin(14),40,80);
+    const margin=clamp(vmin(4),8,20);
+    sx=clamp(sx, margin+seatW/2, W-margin-seatW/2);
+    sy=clamp(sy, margin+seatH/2, H-margin-seatH/2);
+
+    seat.style.left=sx+'px';
+    seat.style.top=sy+'px';
+    seat.style.transform='translate(-50%,-50%)';
+    updateSeatEl(i);
+  }
+}
+
+function clamp(v,mn,mx){return Math.max(mn,Math.min(mx,v));}
+
+function updateSeatEl(i){
+  const seat=document.getElementById('seat-'+i);if(!seat)return;
+  const p=G.players[i];const isActive=G.currentTurn===i;
+  seat.className='seat'+(isActive?' active-seat':'');
+  const n=Math.min(p.hand.length,10);
+  let stackHTML='';
+  for(let k=0;k<n;k++){
+    const rot=(k-(n-1)/2)*5,tx=(k-(n-1)/2)*6;
+    stackHTML+=`<div class="ms-card" style="transform:rotate(${rot}deg) translateX(${tx}px);z-index:${k};"></div>`;
+  }
+  const unoHTML=(p.unoCalled&&p.hand.length===1)?'<span class="uno-ind">UNO</span>':'';
+  const cntHTML=(!(p.unoCalled&&p.hand.length===1))?`<span class="seat-count">${p.hand.length}</span>`:'';
+  seat.innerHTML=`
+    <div class="seat-info">
+      <div class="seat-avatar" style="background:${AVT_BG[i%AVT_BG.length]}">${p.avatar}</div>
+      <span>${p.name}</span>${unoHTML}${cntHTML}
+    </div>
+    <div class="seat-stack" style="width:${Math.max(n*6+16,22)}px;">${stackHTML}</div>`;
+}
+
+/* ── RENDER ── */
+function renderGame(){
+  for(let i=1;i<G.players.length;i++)updateSeatEl(i);
+  renderDiscard();renderPlayerHand();renderColorDot();renderDirection();renderPInfo();renderBadge();
+}
+function renderDiscard(){
+  const pile=document.getElementById('discardPile');pile.innerHTML='';
+  const show=Math.min(G.discard.length,4);
+  for(let i=G.discard.length-show;i<G.discard.length;i++){
+    const el=createCardEl(G.discard[i]);
+    const age=G.discard.length-1-i;
+    el.style.cssText=`position:absolute;top:0;left:0;transform:rotate(${(age%3-1)*11}deg);`;
+    pile.appendChild(el);
+  }
+}
+function renderPlayerHand(){
+  const hand=document.getElementById('playerHand');hand.innerHTML='';
+  const p=G.players[0];const my=G.currentTurn===0;
+  p.hand.forEach((card,idx)=>{
+    const ok=my&&canPlay(card);
+    const wrap=document.createElement('div');
+    wrap.className='hand-card '+(ok?'playable':'not-playable');
+    wrap.id='hcard-'+card.id;
+    const tot=p.hand.length,mid=(tot-1)/2;
+    const rot=(idx-mid)*2.5,yOff=Math.abs(idx-mid)*1.5;
+    wrap.style.transform=`rotate(${rot}deg) translateY(${yOff}px)`;
+    wrap.appendChild(createCardEl(card));
+    if(ok)wrap.onclick=()=>playCard(idx);
+    hand.appendChild(wrap);
+  });
+  const btn=document.getElementById('unoBtn');
+  if(p.hand.length<=2&&p.hand.length>0&&G.currentTurn===0)btn.classList.add('visible');
+  else btn.classList.remove('visible');
+  if(p.unoCalled)btn.classList.add('called');else btn.classList.remove('called');
+  const ind=document.getElementById('pUnoInd');
+  if(p.unoCalled&&p.hand.length===1)ind.classList.add('show');else ind.classList.remove('show');
+}
+function renderPInfo(){
+  document.getElementById('pNameTxt').textContent=G.players[0].name;
+  document.getElementById('pCntTxt').textContent=G.players[0].hand.length+' kart';
+}
+function renderColorDot(){document.getElementById('colorDot').className='color-dot '+G.currentColor;}
+function renderDirection(){document.getElementById('dirArrow').className='dir-arrow '+(G.direction===1?'cw':'ccw');}
+function renderBadge(){
+  const b=document.getElementById('pendingBadge');
+  if(G.pendingDraw>0){b.textContent='+'+G.pendingDraw;b.classList.add('show');}else b.classList.remove('show');
+}
+
+/* ── CARD ELEMENT ── */
+function createCardEl(card){
+  const el=document.createElement('div');el.className='card';el.setAttribute('data-color',card.color);
+  let inner='',corner='';
+  if(card.type==='wild'){
+    const w4=card.value==='wild+4';
+    inner=`<div class="wild-pie"><div class="wild-pie-q"></div><div class="wild-pie-q"></div><div class="wild-pie-q"></div><div class="wild-pie-q"></div></div>`
+      +(w4?`<div style="position:absolute;bottom:clamp(5px,1.5vmin,8px);right:clamp(4px,1.2vmin,7px);font-family:'Fredoka One',cursive;font-size:clamp(10px,2.5vmin,14px);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,0.5)">+4</div>`:'');
+    corner=w4?'+4':'🌈';
+  }else if(card.value==='+2'){inner=`<div class="card-oval"></div><div class="card-value">+2</div>`;corner='+2';
+  }else if(card.value==='skip'){inner=`<div class="card-oval"></div><div class="card-value">⊘</div>`;corner='⊘';
+  }else if(card.value==='reverse'){inner=`<div class="card-oval"></div><div class="card-value">⇌</div>`;corner='⇌';
+  }else if(card.color==='back'){inner=`<div class="card-oval"></div><div class="card-value" style="font-size:clamp(9px,2.2vmin,13px);color:rgba(255,255,255,0.25)">UNO</div>`;
+  }else{inner=`<div class="card-oval"></div><div class="card-value">${card.value}</div>`;corner=card.value;}
+  el.innerHTML=`<div class="card-inner">${inner}${corner?`<div class="card-corner tl">${corner}</div><div class="card-corner br">${corner}</div>`:''}</div>`;
+  return el;
+}
+
+/* ── GAME LOGIC ── */
+function canPlay(card){
+  if(G.pendingDraw>0){
+    if(G.currentValue==='+2')return card.value==='+2';
+    if(G.currentValue==='wild+4')return card.value==='wild+4';
+  }
+  if(card.type==='wild')return true;
+  if(card.color===G.currentColor)return true;
+  if(card.value===G.currentValue)return true;
+  return false;
+}
+
+function takeTurn(){
+  renderGame();
+  if(G.currentTurn===0){showTurnBanner('Senin Sıran! 🎯');checkBotUnoMisses();return;}
+  setTimeout(botPlay,900+Math.random()*600);
+}
+
+function checkBotUnoMisses(){
+  for(let i=1;i<G.players.length;i++){
+    const p=G.players[i];
+    if(p.hand.length===1&&!p.unoCalled&&Math.random()<0.35){
+      showToast(`${G.players[0].name} fark etti: ${p.name} UNO demedi! +2 ceza!`);
+      drawCards(i,2);updateSeatEl(i);
+    }
+  }
+}
+
+function botPlay(){
+  const bot=G.players[G.currentTurn];let playIdx=-1;
+  if(G.pendingDraw>0){
+    if(G.currentValue==='+2')playIdx=bot.hand.findIndex(c=>c.value==='+2');
+    else if(G.currentValue==='wild+4')playIdx=bot.hand.findIndex(c=>c.value==='wild+4');
+    if(playIdx===-1){
+      showToast(`${bot.name} ${G.pendingDraw} kart çekti!`);
+      drawCards(G.currentTurn,G.pendingDraw);G.pendingDraw=0;renderBadge();nextTurn();return;
+    }
+  }else{
+    const h=bot.hand;
+    const m1=h.findIndex(c=>c.color===G.currentColor&&c.value===G.currentValue&&c.type!=='wild');
+    const m2=h.findIndex(c=>c.color===G.currentColor&&c.type!=='wild');
+    const m3=h.findIndex(c=>c.value===G.currentValue&&c.type!=='wild');
+    const wn=h.findIndex(c=>c.value==='wild');
+    const w4=h.findIndex(c=>c.value==='wild+4');
+    let best=-1;
+    if(m1!==-1)best=m1;else if(m2!==-1)best=m2;else if(m3!==-1)best=m3;
+    else if(wn!==-1)best=wn;else if(w4!==-1)best=w4;
+    if(best===-1){showToast(`${bot.name} kart çekti`);drawCards(G.currentTurn,1);nextTurn();return;}
+    playIdx=best;
+  }
+  const card=bot.hand[playIdx];
+  animateBotPlay(G.currentTurn,card,()=>{
+    bot.hand.splice(playIdx,1);
+    if(bot.hand.length===1){bot.unoCalled=true;showToast(`${bot.name}: UNO! 🎉`);}
+    else if(bot.hand.length>1)bot.unoCalled=false;
+    applyCard(card,G.currentTurn,()=>{
+      if(card.type==='wild'){
+        const cc={red:0,green:0,blue:0,yellow:0};
+        bot.hand.forEach(c=>{if(COLORS.includes(c.color))cc[c.color]++;});
+        const best=COLORS.reduce((a,b)=>cc[a]>=cc[b]?a:b);
+        G.currentColor=best;showToast(`${bot.name} → ${COLOR_TR[best]}`);
+        renderColorDot();renderBadge();checkWin(G.currentTurn)||nextTurn();
+      }else{checkWin(G.currentTurn)||nextTurn();}
+    });
+  });
+}
+
+function playCard(handIdx){
+  if(G.currentTurn!==0){showToast('Sıra sende değil!');return;}
+  if(G.unoPenaltyPending){
+    showToast('⚠️ UNO demedin! +4 ceza kartı!');
+    drawCards(0,4);G.unoPenaltyPending=false;renderPlayerHand();renderPInfo();return;
+  }
+  const card=G.players[0].hand[handIdx];
+  if(!canPlay(card)){showToast('Bu kartı oynayamazsın!');return;}
+  const willBeOne=G.players[0].hand.length-1===1;
+  G.players[0].hand.splice(handIdx,1);
+  if(G.players[0].hand.length>1)G.players[0].unoCalled=false;
+  if(willBeOne&&!G.players[0].unoCalled)G.unoPenaltyPending=true;
+
+  const wrap=document.getElementById('hcard-'+card.id);
+  const discEl=document.getElementById('discardPile');
+  if(wrap&&discEl){
+    const wr=wrap.getBoundingClientRect(),dr=discEl.getBoundingClientRect();
+    const cs=getCardSize();
+    const fly=createCardEl(card);fly.className+=' flying-card';
+    fly.style.cssText=`width:${cs.w}px;height:${cs.h}px;left:${wr.left}px;top:${wr.top}px;pointer-events:none;`;
+    document.body.appendChild(fly);wrap.style.opacity='0';
+    requestAnimationFrame(()=>{
+      fly.style.transition='all .38s cubic-bezier(0.4,0,0.2,1)';
+      fly.style.left=dr.left+'px';fly.style.top=dr.top+'px';
+      fly.style.transform=`rotate(${(Math.random()-0.5)*18}deg)`;
+    });
+    setTimeout(()=>{fly.remove();finishPlay(card);},410);
+  }else finishPlay(card);
+}
+
+function finishPlay(card){
+  applyCard(card,0,()=>{
+    if(card.type==='wild')document.getElementById('colorPicker').classList.add('show');
+    else if(!checkWin(0))nextTurn();
+  });
+}
+
+function applyCard(card,pi,cb){
+  G.discard.push(card);
+  if(card.type!=='wild')G.currentColor=card.color;
+  G.currentValue=card.value;renderDiscard();
+  if(card.value==='+2'){G.pendingDraw+=2;showToast(`+2! Sonraki oyuncu ${G.pendingDraw} kart çekecek!`);}
+  else if(card.value==='wild+4'){G.pendingDraw+=4;showToast(`+4! Sonraki oyuncu ${G.pendingDraw} kart çekecek!`);}
+  else if(card.value==='skip'){G.skipNext=true;showToast('Pas geç! ⊘');}
+  else if(card.value==='reverse'){G.direction*=-1;renderDirection();showToast('Yön değişti! ⇌');if(G.numPlayers===2)G.skipNext=true;}
+  renderBadge();cb();
+}
+
+function nextTurn(){
+  const skip=G.skipNext;G.skipNext=false;
+  G.currentTurn=(G.currentTurn+G.direction+G.players.length)%G.players.length;
+  if(skip)G.currentTurn=(G.currentTurn+G.direction+G.players.length)%G.players.length;
+  G.hasDrawnThisTurn=false;renderGame();
+  setTimeout(takeTurn,180);
+}
+
+function drawFromDeck(){
+  if(G.currentTurn!==0){showToast('Sıra sende değil!');return;}
+  if(G.unoPenaltyPending){
+    showToast('⚠️ UNO demedin! +4 ceza kartı!');
+    drawCards(0,4);G.unoPenaltyPending=false;renderPlayerHand();renderPInfo();return;
+  }
+  if(G.pendingDraw>0){
+    const amt=G.pendingDraw;drawCards(0,amt);G.pendingDraw=0;
+    showToast(`${amt} kart çektin!`);renderBadge();renderPlayerHand();renderPInfo();nextTurn();return;
+  }
+  if(G.hasDrawnThisTurn){nextTurn();return;}
+  drawCards(0,1);G.hasDrawnThisTurn=true;animateDraw();renderPlayerHand();renderPInfo();
+  const drawn=G.players[0].hand[G.players[0].hand.length-1];
+  if(!canPlay(drawn))setTimeout(nextTurn,650);
+}
+
+function drawCards(pi,count){
+  for(let i=0;i<count;i++){
+    if(G.deck.length===0){const top=G.discard.pop();G.deck=shuffle(G.discard);G.discard=[top];}
+    if(G.deck.length>0)G.players[pi].hand.push(G.deck.shift());
+  }
+  if(G.players[pi].hand.length>1)G.players[pi].unoCalled=false;
+}
+
+function animateDraw(){
+  const de=document.getElementById('deckPile'),he=document.getElementById('playerHand');
+  if(!de||!he)return;
+  const dr=de.getBoundingClientRect(),hr=he.getBoundingClientRect();
+  const cs=getCardSize();
+  const fly=createCardEl({color:'back',value:''});fly.className+=' flying-card';
+  fly.style.cssText=`width:${cs.w}px;height:${cs.h}px;left:${dr.left}px;top:${dr.top}px;pointer-events:none;`;
+  document.body.appendChild(fly);
+  requestAnimationFrame(()=>{fly.style.transition='all .32s cubic-bezier(0.34,1.56,0.64,1)';fly.style.left=(hr.left+hr.width/2-cs.w/2)+'px';fly.style.top=(hr.top+8)+'px';});
+  setTimeout(()=>fly.remove(),380);
+}
+
+function animateBotPlay(bi,card,cb){
+  const seat=document.getElementById('seat-'+bi),disc=document.getElementById('discardPile');
+  if(seat&&disc){
+    const sr=seat.getBoundingClientRect(),dr=disc.getBoundingClientRect();
+    const cs=getCardSize();
+    const fly=createCardEl(card);fly.className+=' flying-card';
+    fly.style.cssText=`width:${cs.w}px;height:${cs.h}px;left:${sr.left}px;top:${sr.top}px;pointer-events:none;`;
+    document.body.appendChild(fly);
+    requestAnimationFrame(()=>{fly.style.transition='all .38s cubic-bezier(0.4,0,0.2,1)';fly.style.left=dr.left+'px';fly.style.top=dr.top+'px';});
+    setTimeout(()=>{fly.remove();cb();},410);
+  }else cb();
+}
+
+/* ── UNO / COLOR / WIN ── */
+function callUno(){
+  if(G.currentTurn!==0)return;
+  const p=G.players[0];
+  if(p.hand.length<=2&&p.hand.length>0){
+    p.unoCalled=true;G.unoPenaltyPending=false;
+    showToast('UNO! 🎉');renderPlayerHand();renderPInfo();
+  }
+}
+function pickColor(color){
+  document.getElementById('colorPicker').classList.remove('show');
+  G.currentColor=color;renderColorDot();showToast(`Renk: ${COLOR_TR[color]} 🎨`);
+  if(!checkWin(0))nextTurn();
+}
+function checkWin(pi){if(G.players[pi].hand.length===0){showWin(pi);return true;}return false;}
+function showWin(pi){
+  const p=G.players[pi];
+  document.getElementById('winTitle').textContent=p.isHuman?'🎊 Kazandın!':`${p.name} Kazandı!`;
+  document.getElementById('winSub').textContent=p.isHuman?'Harika oyun! Tebrikler 🥳':'Daha şansın var! 😊';
+  document.getElementById('winOverlay').classList.add('show');
+  if(p.isHuman)spawnConfetti();
+}
+function spawnConfetti(){
+  const cl=['#ffd60a','#ff6b35','#e63946','#2dc653','#4895ef','#8338ec'];
+  for(let i=0;i<90;i++)setTimeout(()=>{
+    const c=document.createElement('div');c.className='confetti-piece';
+    c.style.cssText=`left:${Math.random()*100}vw;background:${cl[Math.floor(Math.random()*cl.length)]};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${2+Math.random()*2}s;`;
+    document.body.appendChild(c);setTimeout(()=>c.remove(),4500);
+  },i*38);
+}
+
+/* ── UI HELPERS ── */
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function showTurnBanner(msg){const b=document.getElementById('turnBanner');b.textContent=msg;b.classList.add('show');setTimeout(()=>b.classList.remove('show'),1300);}
+function showToast(msg,dur=2800){const w=document.getElementById('toastWrap');const t=document.createElement('div');t.className='toast';t.textContent=msg;w.appendChild(t);setTimeout(()=>t.remove(),dur);}
+
+window.addEventListener('resize',()=>{if(G.players&&G.players.length)positionSeats();});
+</script>
+</body>
+</html>
